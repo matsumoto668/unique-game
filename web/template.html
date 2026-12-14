@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>新月鎮日記</title>
+<style>
+:root{color-scheme:light;--paper:#f5ecd8;--cream:#fff8e9;--ink:#283a3b;--green:#2c6660;--line:#d6c5a4;--gold:#fac674;--muted:#536764}*{box-sizing:border-box}body{margin:0;font:15px/1.55 "Microsoft JhengHei",system-ui,sans-serif;background:var(--paper);color:var(--ink)}button,input,select{font:inherit}button{cursor:pointer;border:1px solid var(--line);color:var(--ink);background:var(--cream);padding:8px 13px;border-radius:3px}button:hover,button:focus-visible{border-color:var(--green);outline:2px solid var(--green);outline-offset:2px}button.primary,button[aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}[hidden]{display:none!important}h1,h2,h3,p{margin:0}h1,h2{line-height:1.2}h2{font-size:26px}h3{font-size:17px}.quiet{color:var(--muted)}.frame{border:1px solid var(--line);background:var(--cream)}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.wrap{max-width:1200px;margin:auto;padding:18px clamp(10px,3vw,28px)}.landing{min-height:100vh;display:grid;grid-template-columns:minmax(0,3fr) minmax(285px,2fr);align-items:stretch}.splash{width:100%;height:100%;min-height:450px;object-fit:cover;background:#24545b}.form{padding:clamp(24px,5vw,68px);align-self:center}.form h1{font-size:clamp(31px,4vw,61px);margin:12px 0 10px}.form label:not(.check),.form select{display:block;width:100%;margin:.85rem 0 .15rem}.form input:not([type=checkbox]),.form select{background:var(--cream);color:var(--ink);border:1px solid var(--line);padding:8px;width:100%}.form .row{margin:22px 0}.check{display:block;margin:14px 0}.scene canvas{width:100%;max-height:57vh;object-fit:contain;display:block;background:#263f43}.scene section{padding:18px 0;display:grid;gap:12px}.layout{display:grid;grid-template-columns:minmax(0,1fr) 258px;gap:14px;margin-top:12px}.hud{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;align-items:baseline}.hud h1{font-size:clamp(23px,3.4vw,37px)}#status{margin:10px 0 0;padding:8px 11px;min-height:42px}.map{width:100%;display:block;image-rendering:pixelated;border:1px solid #617b62;touch-action:manipulation;outline-offset:3px}.right{padding:12px;display:grid;gap:9px;align-content:start}.right h2{font-size:22px}.right hr{border:0;border-bottom:1px solid var(--line);width:100%;margin:5px 0}.right ul{list-style:none;padding:0;margin:0;font-size:13px}.right li{padding:2px 0}.right li.done{color:var(--green);font-weight:700}progress{width:100%;height:8px;display:block;accent-color:#538c68}.life{accent-color:#bd6e65}.tools{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-top:8px}.tools button{font-size:13px;padding:7px 3px}.commands{margin-top:8px}.commands button{padding:5px 8px}dialog{border:1px solid var(--line);border-top:5px solid var(--green);background:var(--cream);color:var(--ink);width:min(590px,94vw);padding:20px;box-shadow:0 16px 70px #18362f55}dialog::backdrop{background:#17342e77}dialog p{white-space:pre-line;margin:12px 0}.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(209px,1fr));gap:7px}.float{width:100%;height:60px;position:relative;background:linear-gradient(#83b8b5,#316f81);margin:10px 0}.float i{position:absolute;left:49%;top:40%;width:14px;height:14px;border-radius:50%;background:linear-gradient(#df7861 52%,#faf0ce 53%);box-shadow:0 4px 0 #2b5965}.meters{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:14px 0}.recap{max-width:690px;margin:8vh auto;padding:clamp(18px,6vw,50px)}.recap p{white-space:pre-line;margin:14px 0}.small{font-size:13px}@media(max-width:780px){.landing,.layout{grid-template-columns:1fr}.splash{min-height:230px;height:38vh}.form{padding:22px}.right{grid-template-columns:1fr 1fr}.right h2,.right hr,.right .row{grid-column:1/-1}.tools{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<main id="title" class="landing">
+  <canvas id="cover" class="splash" width="720" height="610" aria-label="新月鎮夜景"></canvas>
+  <section class="form">
+    <p class="quiet">沿海小鎮・春季第一週</p><h1>新月鎮日記</h1><p>沿著溪往上走，就是阿嫲的農場。</p>
+    <label for="name">主角名字</label><input id="name" value="小安" maxlength="22" autocomplete="off">
+    <label for="gender">選擇角色</label><select id="gender"><option value="0">男性</option><option value="1">女性</option></select>
+    <label class="check"><input id="gentle" type="checkbox"> 減少夜間怪物</label>
+    <div class="row"><button id="start" class="primary" disabled>開始新遊戲</button><button id="resume" hidden>繼續日記</button></div>
+    <p class="quiet small" id="boot">正在準備遊戲。</p>
+  </section>
+</main>
+<main id="intro" class="wrap scene" hidden>
+  <canvas id="scene" width="1000" height="398" aria-label="開場分鏡"></canvas>
+  <section><p id="scene-label" class="quiet"></p><h2 id="scene-title"></h2><p id="scene-text"></p><div class="row"><button id="next" class="primary">下一幕</button><button id="skip">跳過開場</button></div></section>
+</main>
+<main id="play" class="wrap" hidden>
+  <header class="hud"><h1>新月鎮日記</h1><p id="clock"></p></header>
+  <p id="status" class="frame" aria-live="polite"></p>
+  <div class="layout">
+    <section>
+      <canvas id="map" class="map" width="832" height="512" tabindex="0" aria-label="新月鎮農場和市場地圖，方向鍵移動"></canvas>
+      <div id="tools" class="tools" aria-label="工具列"></div>
+      <div class="row commands" aria-label="遊戲操作">
+        <button data-key="ArrowLeft" aria-label="往左走">←</button><button data-key="ArrowUp" aria-label="往上走">↑</button><button data-key="ArrowDown" aria-label="往下走">↓</button><button data-key="ArrowRight" aria-label="往右走">→</button>
+        <button data-key="e">互動 E</button><button data-key=" ">工具 空白</button><button data-key="q">換種子 Q</button><button data-key="t">等整點 T</button>
+      </div>
+    </section>
+    <aside class="right frame">
+      <h2 id="wallet"></h2><div><label id="energy-label" for="energy"></label><progress id="energy" max="100"></progress></div>
+      <div><label id="life-label" for="life"></label><progress id="life" class="life" max="100"></progress></div>
+      <hr><h3>第一週的日記</h3><ul id="tasks"></ul><hr><p id="target"></p><p id="supplies" class="small quiet"></p>
+      <div class="row"><button data-key="Tab">日記 Tab</button><button data-key="b">背包 B</button></div>
+      <p class="small quiet">方向鍵或 WASD 移動，Shift 往後閃避。農舍門口按 E 睡覺。</p>
+    </aside>
+  </div>
+</main>
+<main id="recap" class="recap frame" hidden><p class="quiet">春季・第一週結束</p><h2>從今天起，這裡也是家。</h2><p id="ending"></p><button id="return" class="primary">回到標題</button></main>
+<dialog id="dialog" aria-labelledby="dialog-title"><h2 id="dialog-title"></h2><p id="dialog-text"></p><div id="dialog-extra"></div><div id="options" class="options"></div><p id="dialog-note" class="quiet small" aria-live="polite"></p><button id="close">關閉 Esc</button></dialog>
+<script>
+"use strict";
+// All saved state, calendar, resource rules, fishing and combat live in C.
+const wasmBase64 = "__WASM_BASE64__";
+const $ = id => document.getElementById(id);
+const weekdays = ["週一","週二","週三","週四","週五","週六","週日"];
+const t = { grass:0, border:1, tilled:2, field:3, tree:4, rock:5, weeds:6, creek:7, river:8, sea:9, path:10, bridge:11, broken:12, house:13, door:14, box:15, notice:16, seed:17, animal:18, furniture:19, clinic:20, grandma:21, store:22, fisher:23, carpenter:24 };
+const objectives = ["探望阿嫲","種下第一批種子","逛春枝的種子攤","修好溪上的小橋","幫春枝跑一趟 67","釣到第一尾魚","收成第一批作物","留下阿嫲的回憶","探索夜晚的溪對岸"];
+const targets = {2:"空白鍵　種植、澆水或收成",7:"7＋空白鍵　溪邊釣魚",8:"7＋空白鍵　河邊釣魚",9:"7＋空白鍵　海釣",12:"E　找明珠修橋",14:"E　回農舍",15:"E　出貨箱",16:"E　市集公告欄",17:"E　種子攤・許春枝",18:"E　動物攤",19:"E　家具攤",20:"E　慧真診所",21:"E　探望阿嫲",22:"E　67 便利店・小滿",23:"E　蔡海生",24:"E　找明珠修橋"};
+const goals = ["存錢讓農場有一間雞舍。","去港邊釣一尾海魚。","把溪對岸的小路照亮。"];
+let c, stage="title", scene=0, mode=0, reeling=false, previousDay=0, tick=0, extraNote="";
+const storeKey="new-moon-diary-c-week1-v1";
+const stat = id => c.stat(id);
+const has = bit => !!(stat(11) & (1 << bit));
+function stringAt(ptr){if(!ptr)return "";const memory=new Uint32Array(c.memory.buffer);let result="";for(let i=ptr/4;memory[i];i++)result+=String.fromCodePoint(memory[i]);return result;}
+const label = (id,index=0) => stringAt(c.label(id,index));
+function screen(next){stage=next;for(const id of ["title","intro","play","recap"])$(id).hidden=id!==next;}
+function save(){try{const bytes=new Uint8Array(c.memory.buffer,c.save_buffer(),c.save_size());localStorage.setItem(storeKey,btoa(String.fromCharCode(...bytes)));$("resume").hidden=false;}catch{extraNote="瀏覽器不允許在這個位置存檔。此分頁仍可繼續遊玩。";}}
+function available(){try{return !!localStorage.getItem(storeKey);}catch{return false;}}
+function load(){try{const bytes=atob(localStorage.getItem(storeKey)||"");if(bytes.length!==c.save_size())return false;new Uint8Array(c.memory.buffer,c.load_buffer(),bytes.length).set(Uint8Array.from(bytes,ch=>ch.charCodeAt(0)));return !!c.load();}catch{return false;}}
+function ending(){closePanel(false);screen("recap");$("ending").textContent=`${label(1)}的第一週\n探望阿嫲 ${stat(13)} 天。${has(5)?"釣到了第一尾魚。":"記住了河邊的路。"}${has(6)?"收穫了第一批作物。":"熟悉了農舍的早晨。"}\n\n${label(10)||"新月鎮的天很快就黑了，溪水還是一直流。"}\n${label(11)||"下次回來，再挑一件自己想做的事。"}`;}
+function afterAction(){if(stat(18)){save();ending();return;}if(stat(0)!==previousDay){previousDay=stat(0);closePanel(false);save();if(stat(21))extraNote=`早安。昨晚的出貨已收款 ${stat(21)} 元。`;}render();}
+function startWeek(){const input=Array.from($("name").value.trim()||"小安").slice(0,22);const target=new Uint32Array(c.memory.buffer,c.name_buffer(),24);target.fill(0);input.forEach((ch,i)=>target[i]=ch.codePointAt(0));c.start(Number($("gender").value),$("gentle").checked?1:0,Date.now()>>>0);previousDay=stat(0);extraNote="";screen("play");render();$("map").focus();}
+function introNext(){if(++scene===5){startWeek();return;}showScene();}
+function showScene(){screen("intro");$("scene-label").textContent=label(7,scene);$("scene-title").textContent=label(8,scene);$("scene-text").textContent=label(9,scene);art($("scene"),scene);}
+function choice(text,action){const button=document.createElement("button");button.textContent=text;button.addEventListener("click",action);$("options").append(button);return button;}
+function setupDialog(title,text){$("dialog-title").textContent=title;$("dialog-text").textContent=text;$("options").replaceChildren();$("dialog-extra").replaceChildren();$("dialog-note").textContent=label(0);if(!$("dialog").open)$("dialog").showModal();}
+function closePanel(back=true){mode=0;reeling=false;if($("dialog").open)$("dialog").close();if(back&&stage==="play")$("map").focus();}
+function apply(kind,index,close=false){extraNote="";const result=c.action(kind,index);if(close)closePanel();else openPanel(mode);afterAction();return result;}
+function openPanel(panel){if(!panel)return;mode=panel;const item=c.items;
+  if(panel===t.door){setupDialog("回到農舍","木床、衣櫃和阿嫲留下的餐桌。睡到隔天會儲存進度。"+(stat(22)?" 買來的家具已送到農舍。":""));choice("睡到隔天",()=>{closePanel();c.sleep();afterAction();});choice("翻開日記",()=>openPanel(26));}
+  if(panel===t.box){setupDialog("出貨箱","把背包裡的農產和魚放進出貨箱，隔天收款。");choice("出貨農產與魚",()=>{extraNote=`出貨 ${c.action(6,0)} 元，明早入帳。`;closePanel();render();});}
+  if(panel===t.notice)setupDialog("市集公告欄",`市集週三至週五 09:00–16:00。\n家具攤這週${weekdays[stat(12)-1]}開。\n週五會下雨，農田會自動澆水。\n阿嫲每天 10:00–17:00 可以探望。`);
+  if(panel===t.seed){setupDialog("許春枝・種子攤","每包可以種一格。開市日會換兩種貨色。");for(let i=0;i<2;i++){const crop=item(4,i);choice(`${label(3,crop)}　${item(6,crop)} 元／${item(7,crop)} 晚`,()=>apply(0,i));}}
+  if(panel===t.animal){setupDialog("巡迴動物攤","這週先看看攤上的動物。以後可以蓋好屋舍，再來挑一隻帶回農場。");for(let i=0;i<2;i++){const animal=item(5,i);choice(`${label(4,animal)}　${item(8,animal)} 元`,()=>{$("dialog-note").textContent=`已看過${label(4,animal)}的介紹。`;});}}
+  if(panel===t.furniture){setupDialog("巡迴家具攤","買下的家具會送到農舍。");for(let i=0;i<3;i++)choice(`${label(6,i)}　${stat(22)&(1<<i)?"已購買":`${item(11,i)} 元`}`,()=>apply(1,i));}
+  if(panel===t.clinic){setupDialog("林惠真・診所","阿嫲就在隔壁休養。夜裡走溪邊的路，記得留點力氣回家。");choice("體力藥 55 元",()=>apply(4,0));choice("生命藥 48 元",()=>apply(4,1));}
+  if(panel===t.grandma){setupDialog("阿嫲的休養小屋",stat(13)===1?"乖孫，吃過了沒？你小時候才澆兩瓢水，就跑去溪裡抓蝦。今天想從哪一件事講起？":"阿嫲挪了一個茶杯給你。「你來就好。我今天一直在想，你有沒有找到溪邊那條小路。」");["說說城裡的工作","聊聊最近的農場","陪阿嫲坐一會"].forEach((value,i)=>choice(value,()=>apply(8,i+1,true)));}
+  if(panel===t.store){setupDialog("鄭小滿・67 便利店","便當和飲料會放進背包，按 B 就能吃。週五起可替春枝送一趟種子。");for(let i=0;i<9;i++)choice(`${label(5,i)} ${item(9,i)} 元／+${item(10,i)}`,()=>apply(2,i));}
+  if(panel===t.fisher)setupDialog("蔡海生・河邊","浮標抖一抖先等，沉下去再提竿。魚外衝時放開空白鍵，牠回頭時再按住。帶釣竿去農場溪流、鎮河或海邊試試。");
+  if(panel===t.carpenter){setupDialog("吳明珠・溪橋",has(3)?"新木板還有樹香。晚上溪對岸會有泥團，帶上舊劍吧。":"週四起可以修橋。帶 8 木材和 4 石料來，斧頭砍樹，十字鎬敲石頭。");if(!has(3))choice(`修橋　木材 ${stat(14)}／8　石料 ${stat(15)}／4`,()=>apply(7,0,true));}
+  if(panel===26){setupDialog("這一週的日記",`探望阿嫲 ${stat(13)} 天。\n${label(10)||"週日後，探望阿嫲並選一件事寫下來。"}\n${label(11)||"週一可以選一個下週目標。"}`);if(stat(0)===8)goals.forEach((value,i)=>choice(value,()=>apply(9,i+1,true)));}
+  if(panel===27){setupDialog("隨身背包",`種子　${Array.from({length:4},(_,i)=>`${label(3,i)} ${item(0,i)}`).join("　")}\n收成　${Array.from({length:4},(_,i)=>`${label(3,i)} ${item(3,i)}`).join("　")}\n木材 ${stat(14)}　石料 ${stat(15)}　纖維 ${stat(25)}　月露 ${stat(17)}`);for(let i=0;i<9;i++)if(item(1,i))choice(`吃 ${label(5,i)} ×${item(1,i)}`,()=>apply(3,i,true));for(let i=0;i<2;i++)if(item(2,i))choice(`使用${i?"生命":"體力"}藥 ×${item(2,i)}`,()=>apply(5,i,true));}
+}
+const fishHints=["等一等，浮標還在水面。","魚在試探，等浮標沉下去。","浮標沉了！按一下空白鍵提竿。","魚往外衝，放開空白鍵。","魚回頭了，按住空白鍵收線。","釣到了！按空白鍵確認。","魚游走了。按空白鍵收竿。"];
+function fishing(){mode=28;reeling=false;setupDialog("水邊拋竿",fishHints[0]);const extra=$("dialog-extra");extra.innerHTML='<div class="float"><i id="bob"></i></div><div class="meters"><label>線的張力<progress id="tension" max="100"></progress></label><label>收線進度<progress id="pull" max="100"></progress></label></div>';const control=choice("按住收線／點一下提竿",()=>{});control.addEventListener("pointerdown",event=>{control.setPointerCapture(event.pointerId);fishPress();});control.addEventListener("pointerup",()=>reeling=false);control.addEventListener("pointercancel",()=>reeling=false);updateFish();}
+function updateFish(){if(mode!==28)return;const step=c.fish_stat(0);$("dialog-text").textContent=fishHints[step];$("bob").hidden=step===2;$("bob").style.transform=`translateY(${step===1?tick%3*3:tick%2}px)`;$("tension").value=c.fish_stat(1);$("pull").value=c.fish_stat(2);}
+function finishFishing(){const caught=stringAt(c.fish_finish());extraNote=caught?`釣到 ${caught}！`:"";closePanel();afterAction();}
+function fishPress(){const phase=c.fish_stat(0);if(phase>=5){finishFishing();return;}if(phase<=2)c.fish_hook();reeling=true;updateFish();}
+function interact(){openPanel(c.interact());render();}
+function use(){if(c.use())fishing();afterAction();}
+function key(key,repeat=false){
+  if(stage==="intro"){if(key==="Escape")startWeek();else if((key==="Enter"||key===" ")&&!repeat)introNext();return;}
+  if(stage!=="play")return;
+  if(mode===28){if(key==="Escape")finishFishing();else if(key===" "&&!repeat)fishPress();return;}
+  if(mode){if(key==="Escape")closePanel();else if(/^[1-9]$/.test(key)&&!repeat)$("options").children[Number(key)-1]?.click();return;}
+  const move={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]}[key];
+  if(move){c.move(...move);afterAction();return;}
+  if(repeat)return;
+  extraNote="";
+  if(/^[1-8]$/.test(key))c.tool(Number(key)-1);
+  if(key==="q")c.seed();if(key==="e")interact();if(key===" ")use();if(key==="t")c.wait();if(key==="Shift")c.dodge();if(key==="Tab")openPanel(26);if(key==="b")openPanel(27);afterAction();
+}
+function render(){if(stage!=="play")return;const mins=stat(1);$("clock").textContent=`春季第 ${stat(0)} 天・${weekdays[(stat(0)-1)%7]}　${String(Math.floor(mins/60)%24).padStart(2,"0")}:${String(mins%60).padStart(2,"0")}　${stat(19)?"下雨":mins>=1200?"入夜":"晴天"}`;
+  $("status").textContent=`${label(1)}　${extraNote||label(0)}`;$("wallet").textContent=`${stat(2)} 元`;$("energy-label").textContent=`體力 ${stat(3)}/100`;$("life-label").textContent=`生命 ${stat(4)}/100`;$("energy").value=stat(3);$("life").value=stat(4);
+  [...$("tasks").children].forEach((li,i)=>{li.classList.toggle("done",has(i));li.textContent=`${has(i)?"✓":"○"} ${objectives[i]}`;});
+  const tile=c.cell(stat(7),stat(8))&31;$("target").textContent=targets[tile]||"方向鍵／WASD 移動";$("supplies").textContent=`水壺 ${stat(16)}/12　月露 ${stat(17)}`+(stat(24)?`　待收款 ${stat(24)} 元`:"");
+  [...$("tools").children].forEach((button,i)=>{button.setAttribute("aria-pressed",String(stat(9)===i));button.textContent=`${i+1} ${i===1?label(3,stat(10)):label(2,i)}`;});drawMap();}
+function rect(ctx,x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h);}
+function ellipse(ctx,x,y,w,h,color){ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2);ctx.fill();}
+function triangle(ctx,a,b,d,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.lineTo(...d);ctx.closePath();ctx.fill();}
+function building(ctx,x,y,w,h,wall,roof){rect(ctx,x+w*.08,y+h*.36,w*.84,h*.64,wall);triangle(ctx,[x,y+h*.43],[x+w/2,y],[x+w,y+h*.43],roof);rect(ctx,x+w*.43,y+h*.65,w*.14,h*.35,"#674b42");for(const offset of [.22,.68])rect(ctx,x+w*offset,y+h*.56,w*.12,h*.18,"#ffe094");}
+function sprite(ctx,x,y,s,coat,style=0){ellipse(ctx,x+s,y+8*s,8*s,3*s,"#4c6355");rect(ctx,x+3*s,y+8*s,5*s,2*s,"#3c4848");rect(ctx,x+2*s,y+5*s,7*s,4*s,coat);rect(ctx,x+2*s,y+s,7*s,style===1?6*s:5*s,"#3d3337");rect(ctx,x+3*s,y+3*s,5*s,3*s,"#eab087");rect(ctx,x+4*s,y+4*s,s,s,"#313c3d");rect(ctx,x+7*s,y+4*s,s,s,"#313c3d");}
+function art(canvas,index){const ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height;let sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,index===3||index===4?"#76a4a8":"#234350");sky.addColorStop(1,"#b6b589");rect(ctx,0,0,w,h,sky);ellipse(ctx,w*.68,h*.12,h*.14,h*.14,"#ffe3a4");if(index<0)ellipse(ctx,w*.68+h*.06,h*.10,h*.11,h*.11,"#34525c");
+  triangle(ctx,[0,h*.64],[w*.29,h*.27],[w*.65,h*.64],"#4b7770");triangle(ctx,[w*.23,h*.64],[w*.65,h*.35],[w,h*.64],"#38666a");rect(ctx,0,h*.64,w,h*.36,"#32666b");for(let i=0;i<24;i++)rect(ctx,(i*89)%(w-50),h*.66+(i*17)%(h*.24),15+i*11%34,2,"#65918b");
+  if(index===3){for(const x of [0,w*.32,w*.67,w*.98])rect(ctx,x,0,17,h,"#283a40");rect(ctx,0,0,w,26,"#283a40");rect(ctx,0,h-30,w,30,"#283a40");}
+  if(index===4||index===-1){rect(ctx,0,h*.87,w,h*.13,"#34574d");building(ctx,w*.18,h*.50,w*.29,h*.36,"#c3ab7d","#a25f50");sprite(ctx,w*.58,h*.69,h*.018,"#cd815f");if(index===4)sprite(ctx,w*.71,h*.69,h*.018,"#6aa392");}
+  if(index===0||index===2){rect(ctx,w*.09,h*.66,w*.82,h*.06,"#775847");sprite(ctx,w*.30,h*.39,h*.031,"#cb8767");rect(ctx,w*.52,h*.43,w*.18,h*.23,"#263b42");rect(ctx,w*.53,h*.45,w*.16,h*.17,"#83aaa0");rect(ctx,w*.43,h*.64,w*.07,h*.015,"#fff6dd");if(index===2){rect(ctx,w*.66,0,w*.34,h,"#9e8270");rect(ctx,w*.69,h*.67,w*.27,h*.18,"#765145");rect(ctx,w*.70,h*.66,w*.18,h*.09,"#bbcea8");ellipse(ctx,w*.88,h*.61,w*.05,h*.09,"#e2d5bd");}}
+  if(index===1){rect(ctx,w*.24,h*.13,w*.52,h*.75,"#c89f72");rect(ctx,w*.255,h*.11,w*.49,h*.73,"#fff3d6");ctx.font="bold 29px Microsoft JhengHei, sans-serif";ctx.fillStyle="#2c6660";ctx.fillText("乖孫，回來看看。",w*.30,h*.26);for(let i=0;i<5;i++)rect(ctx,w*.30,h*.36+i*h*.07,w*.37-i*11,2,"#cbb99c");}
+}
+function drawMap(){const ctx=$("map").getContext("2d"),night=stat(1)>=1200;const colors=["#8caf72","#627b59","#ac8057","#bf9562","#8caf72","#8caf72","#8caf72","#53a0a3","#4894a0","#477fa2","#d4bb84","#62a9ac","#64a5a8","#b58163","#a68157","#96ac71","#aabe82","#d3b47c","#d3b47c","#d3b47c","#cab58b","#cab58b","#cab58b","#d4bb84","#90a971"];
+  for(let y=0;y<16;y++)for(let x=0;x<26;x++){const raw=c.cell(x,y),tile=raw&31,l=x*32,u=y*32,wet=!!(raw&256);rect(ctx,l,u,32,32,tile===t.tilled&&wet?"#805c49":colors[tile]);
+    if(tile===t.tree){rect(ctx,l+14,u+14,6,15,"#795746");ellipse(ctx,l+2,u+5,28,20,"#477b58");ellipse(ctx,l+8,u+1,22,21,"#649462");ellipse(ctx,l+9,u+4,10,7,"#88a967");}
+    else if(tile===t.rock){ellipse(ctx,l+4,u+11,25,16,"#93968a");ellipse(ctx,l+8,u+10,15,8,"#b5b4a0");}
+    else if(tile===t.tilled){ctx.strokeStyle="#805c49";ctx.strokeRect(l+1,u+1,30,30);for(let i=0;i<3;i++)rect(ctx,l+5,u+7+i*8,22,2,"#c49b6e");if(raw&224){rect(ctx,l+14,u+11,3,13,"#507d4d");ellipse(ctx,l+9,u+11,10,9,"#80ad63");ellipse(ctx,l+16,u+8,9,9,"#99bc69");if(raw&512)ellipse(ctx,l+12,u+4,11,11,["#efc45e","#bad493","#e48e52","#e56a62"][((raw>>5)&7)-1]);}}
+    else if(tile===t.creek||tile===t.river||tile===t.sea){const offset=(tick+x*7+y*3)%15;rect(ctx,l+2+offset,u+10,12,2,"#89c3b9");rect(ctx,l+2+(offset+7)%15,u+23,9,2,"#7ab7b6");}
+    else if(tile===t.bridge||tile===t.broken){for(let i=0;i<6;i++)if(tile===t.bridge||i<2||i===5)rect(ctx,l+i*5,u+6,4,21,"#d2a371");}
+    else if(tile>=t.clinic&&tile<=t.store){building(ctx,l+1,u,30,32,"#f2dcb2",tile===t.clinic?"#ad736d":tile===t.store?"#467a68":"#88778c");}
+    else if(tile>=t.seed&&tile<=t.furniture){rect(ctx,l+3,u+8,26,20,"#937653");rect(ctx,l+2,u+3,28,11,["#e3a360","#719a76","#b4766e"][tile-t.seed]);for(let i=0;i<3;i++)rect(ctx,l+4+i*8,u+3,4,11,"#fff1ce");}
+    else if(tile===t.door||tile===t.box||tile===t.notice){rect(ctx,l+5,u+6,22,22,"#926c50");rect(ctx,l+8,u+8,16,7,tile===t.notice?"#f6e9c5":"#d5a56e");}
+    else if(tile===t.carpenter||tile===t.fisher)sprite(ctx,l+4,u+1,2,tile===t.fisher?"#7197a8":"#bd9367",1);
+    else if(tile===t.weeds||(tile===t.grass&&(x*3+y)%5===0)){rect(ctx,l+14,u+16,2,10,"#648651");rect(ctx,l+11,u+17,7,2,"#648651");if(tile===t.weeds)rect(ctx,l+13,u+13,4,4,"#f2df94");}
+  }
+  building(ctx,64,23,128,72,"#e8cca3","#a76253");if(night)rect(ctx,0,0,832,512,"#233e7580");
+  if(stat(19))for(let i=0;i<52;i++)rect(ctx,(i*81+tick*7)%830,(i*53+tick*12)%505,1,5,"#d0e7e1b0");
+  for(let i=0;i<3;i++){const mob=c.monster(i);if(!mob)continue;const x=(mob&31)*32,y=((mob>>5)&31)*32,warn=mob>>10;ellipse(ctx,x+3,y+13,25,17,warn?"#d98070":"#a58bb4");rect(ctx,x+10,y+19,3,3,"#352e45");rect(ctx,x+20,y+19,3,3,"#352e45");if(warn){ctx.font="bold 15px sans-serif";ctx.fillStyle="#ffe0a2";ctx.fillText("!",x+13,y+10);}}
+  const signs=[[12,1,"溪對岸・林地"],[2,13,"中央廣場・市集"],[12,13,"診所・阿嫲・67"],[21,14,"港邊・海釣"]];ctx.font="14px Microsoft JhengHei, sans-serif";for(const [x,y,hint] of signs){rect(ctx,x*32,y*32+5,ctx.measureText(hint).width+14,22,"#354e44");ctx.fillStyle="#fff2d7";ctx.fillText(hint,x*32+7,y*32+21);}
+  ctx.strokeStyle="#ffca78";ctx.lineWidth=2;ctx.strokeRect(stat(7)*32+2,stat(8)*32+2,28,28);sprite(ctx,stat(5)*32+2,stat(6)*32-6,3,"#cf774f",stat(23));
+}
+document.addEventListener("keydown",event=>{if(stage==="title"||event.ctrlKey||event.metaKey||event.altKey)return;const value=event.key.length===1?event.key.toLowerCase():event.key;if(mode&&mode!==28&&(value==="Tab"||value==="Enter"||value===" "))return;if([" ","Tab","Escape","Enter","Shift","ArrowDown","ArrowUp","ArrowLeft","ArrowRight","w","a","s","d","e","q","b","t"].includes(value)||/^[1-9]$/.test(value)){event.preventDefault();key(value,event.repeat);}});
+document.addEventListener("keyup",event=>{if(event.key===" ")reeling=false;});window.addEventListener("blur",()=>{reeling=false;});
+$("dialog").addEventListener("cancel",event=>{event.preventDefault();if(mode===28)finishFishing();else closePanel();});$("close").onclick=()=>mode===28?finishFishing():closePanel();$("next").onclick=introNext;$("skip").onclick=startWeek;
+$("start").onclick=()=>{scene=0;showScene();};$("resume").onclick=()=>{if(!load()){ $("boot").textContent="讀不到存檔，可以開始新遊戲。";return;}previousDay=stat(0);extraNote="";if(stat(18))ending();else{screen("play");render();$("map").focus();}};$("return").onclick=()=>screen("title");
+document.querySelectorAll("[data-key]").forEach(button=>button.onclick=()=>key(button.dataset.key));
+$("map").addEventListener("click",event=>{if(mode)return;const r=$("map").getBoundingClientRect(),x=Math.floor((event.clientX-r.left)*26/r.width),y=Math.floor((event.clientY-r.top)*16/r.height),dx=x-stat(5),dy=y-stat(6);if(Math.abs(dx)+Math.abs(dy)!==1)return;c.turn(dx,dy);const tile=c.cell(x,y)&31;if(tile>=t.door||tile===t.broken)interact();else use();});
+art($("cover"),-1);
+WebAssembly.instantiate(Uint8Array.from(atob(wasmBase64),value=>value.charCodeAt(0)),{}).then(({instance})=>{c=instance.exports;c._initialize?.();$("start").disabled=false;$("resume").hidden=!available();$("boot").textContent="按「開始新遊戲」讀阿嫲的信。農舍睡覺後會儲存進度。";for(let i=0;i<8;i++){const button=document.createElement("button");button.onclick=()=>{c.tool(i);render();$("map").focus();};$("tools").append(button);}objectives.forEach(()=>$("tasks").append(document.createElement("li")));setInterval(()=>{tick++;if(mode===28){c.fish_tick(reeling?1:0);updateFish();}if(stage==="play")drawMap();},120);}).catch(error=>{$("boot").textContent=`遊戲無法載入：${error.message}`;});
+</script>
+</body>
+</html>
