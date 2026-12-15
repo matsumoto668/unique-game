@@ -1,0 +1,32 @@
+{
+  "physical_png": {
+    "characters": 39,
+    "buildings": 60,
+    "scenes": 434,
+    "maps": 26
+  },
+  "asset_ids": {
+    "characters": 39,
+    "buildings": 60,
+    "scenes": 437,
+    "maps": 26
+  },
+  "frames": 1752,
+  "sheets": 23,
+  "legacy_c_tiles": 416,
+  "map_variants": 27,
+  "directed_exits": 56,
+  "interaction_points": 109,
+  "walkable_maps": 25,
+  "staged_events": 41,
+  "npc_placements": 15,
+  "original_files_matching_snapshot": 5,
+  "source_changed_since_snapshot": [
+    "game.c",
+    "game.h",
+    "play.html",
+    "web/template.html",
+    "web/bridge.c",
+    "build-web.ps1"
+  ]
+}
