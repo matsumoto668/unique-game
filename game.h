@@ -23,7 +23,7 @@ typedef enum { NO_BITE, NIBBLE, BITE, PULLING, REELING, LANDED, ESCAPED } FishPh
 typedef enum {
     VISIT = 1u << 0, PLANTED = 1u << 1, MARKET = 1u << 2, REPAIRED = 1u << 3,
     DELIVERED = 1u << 4, CAUGHT = 1u << 5, HARVESTED = 1u << 6,
-    MEMORY = 1u << 7, FOUGHT = 1u << 8, GOAL = 1u << 9
+    MEMORY = 1u << 7, FOUGHT = 1u << 8, GOAL = 1u << 9, EXPANDED = 1u << 10
 } Milestone;
 
 typedef struct { int x, y; } Point;
@@ -72,8 +72,11 @@ bool game_has(const Game *game, Milestone milestone);
 bool game_raining(const Game *game);
 void game_advance(Game *game, int minutes);
 void game_sleep(Game *game, bool rescued);
+void game_grow(Plot *plot, bool rain);
 bool game_move(Game *game, int dx, int dy);
 const wchar_t *game_tool(Game *game, Fishing *fishing);
+const wchar_t *game_tool_at(Game *game, Fishing *fishing, Tile *tile, Plot *plot,
+                            Monster *monster, bool can_fight, Tile cleared);
 bool game_repair(Game *game);
 bool game_visit(Game *game, int memory);
 bool game_buy_seed(Game *game, int slot);

@@ -155,9 +155,18 @@ bool game_has(const Game *game, Milestone milestone)
     return (game->milestones & (uint32_t)milestone) != 0;
 }
 
-int game_market_day(const Game *game) { return game->day >= 3 && game->day <= 5 ? game->day - 3 : -1; }
+int game_market_day(const Game *game)
+{
+    int day = (game->day - 1) % 7 + 1;
+    return day >= 3 && day <= 5 ? day - 3 : -1;
+}
 bool game_market_open(const Game *game) { return game_market_day(game) >= 0 && game->minute >= 540 && game->minute < 960; }
-bool game_raining(const Game *game) { return game->day == 5; }
+bool game_raining(const Game *game)
+{
+    if (!game_has(game, EXPANDED)) return game->day == 5;
+    int local = (game->day - 1) % 28 + 1;
+    return game->day % 6 == 5 || (((game->day - 1) / 28) % 4 == 1 && (local == 6 || local == 16));
+}
 
 static bool walkable(Tile tile)
 {
@@ -165,20 +174,24 @@ static bool walkable(Tile tile)
            tile == BRIDGE || tile == DOOR || tile == WEEDS;
 }
 
+void game_grow(Plot *plot, bool rain)
+{
+    if (!plot->crop) return;
+    if ((plot->watered || rain) && plot->growth < crop_info[plot->crop - 1].nights) ++plot->growth;
+    plot->watered = 0;
+}
+
 void game_sleep(Game *game, bool rescued)
 {
     if (game->finished) return;
-    if (game->day == LAST_DAY) {
+    bool expanded = game_has(game, EXPANDED);
+    if (game->day == LAST_DAY && !expanded) {
         game->finished = true;
         return;
     }
     for (int y = 0; y < MAP_H; ++y) {
         for (int x = 0; x < MAP_W; ++x) {
-            Plot *plot = &game->plots[y][x];
-            if (!plot->crop) continue;
-            int nights = crop_info[plot->crop - 1].nights;
-            if ((plot->watered || game_raining(game)) && plot->growth < nights) ++plot->growth;
-            plot->watered = 0;
+            if (!expanded) game_grow(&game->plots[y][x], game_raining(game));
         }
     }
     ++game->day;
@@ -190,6 +203,11 @@ void game_sleep(Game *game, bool rescued)
     game->last_income = game->pending;
     game->cash += game->pending;
     game->pending = 0;
+    if (expanded && (game->day - 1) % 7 == 0) {
+        game->furniture_day = 3 + (int)roll(game, 3);
+        market_stock(game, game->seed_stock);
+        market_stock(game, game->animal_stock);
+    }
     reset_monsters(game);
 }
 
@@ -234,7 +252,7 @@ void game_advance(Game *game, int minutes)
 {
     if (game->finished) return;
     game->minute += minutes;
-    monsters_act(game);
+    if (!game_has(game, EXPANDED)) monsters_act(game);
     if (game->minute >= LAST_HOUR || !game->health) game_sleep(game, true);
 }
 
@@ -280,11 +298,11 @@ static const wchar_t *harvest(Game *game, Plot *plot)
     return L"收成放進背包了。到農舍旁的出貨箱可一次出貨。";
 }
 
-const wchar_t *game_tool(Game *game, Fishing *fishing)
+const wchar_t *game_tool_at(Game *game, Fishing *fishing, Tile *ground, Plot *plot,
+                            Monster *monster, bool can_fight, Tile cleared)
 {
     if (game->finished) return L"這一週已經寫進日記。";
-    Point at = game_front(game);
-    Tile tile = game_tile(game, at);
+    Tile tile = *ground;
     bool wet = tile == CREEK || tile == RIVER || tile == SEA;
     if (wet && game->tool == WATER) {
         game->can_water = 12;
@@ -292,8 +310,7 @@ const wchar_t *game_tool(Game *game, Fishing *fishing)
         return L"澆水壺裝滿了。";
     }
     if (game->stamina < 4) return L"體力不足。吃點東西，或回家睡覺。";
-    if (tile == TILLED && game->tool != SWORD && game->tool != ROD) {
-        Plot *plot = &game->plots[at.y][at.x];
+    if (tile == TILLED && plot && game->tool != SWORD && game->tool != ROD) {
         const wchar_t *picked = harvest(game, plot);
         if (picked) return picked;
         if (game->tool == PLANT && !plot->crop) {
@@ -315,7 +332,7 @@ const wchar_t *game_tool(Game *game, Fishing *fishing)
         return plot->crop ? (plot->watered ? L"這格今天已經澆過水。" : L"作物還在長。") : L"這格已整好，可以播種。";
     }
     if (game->tool == HOE && tile == FIELD) {
-        game->land[at.y][at.x] = TILLED;
+        *ground = TILLED;
         spend_action(game, 3, 10);
         return L"翻好了土。選種子就能播種。";
     }
@@ -324,7 +341,7 @@ const wchar_t *game_tool(Game *game, Fishing *fishing)
         if (tile == TREE) game->wood += 4;
         if (tile == ROCK) game->stone += 2;
         if (tile == WEEDS) ++game->fibre;
-        game->land[at.y][at.x] = at.x <= 9 && at.y >= 4 && at.y <= 7 ? FIELD : GRASS;
+        *ground = cleared;
         spend_action(game, 4, 12);
         return tile == TREE ? L"木材 +4" : tile == ROCK ? L"石料 +2" : L"纖維 +1";
     }
@@ -336,8 +353,7 @@ const wchar_t *game_tool(Game *game, Fishing *fishing)
         game->stamina -= 4;
         return L"等浮標沉下去，再按空白鍵提竿。";
     }
-    if (game->tool == SWORD && game->minute >= NIGHT && dark_area(game->player)) {
-        Monster *monster = monster_at(game, at);
+    if (game->tool == SWORD && game->minute >= NIGHT && can_fight) {
         bool defeated = monster && !--monster->hp;
         if (defeated) {
             ++game->dew;
@@ -347,6 +363,16 @@ const wchar_t *game_tool(Game *game, Fishing *fishing)
         return defeated ? L"泥團散開了。撿到月露 +1。" : monster ? L"打中泥團了。留意牠蓄力的動作。" : L"劍揮過一陣晚風。";
     }
     return L"這裡用不上這件工具。朝目標轉身，再按空白鍵。";
+}
+
+const wchar_t *game_tool(Game *game, Fishing *fishing)
+{
+    Point at = game_front(game);
+    Tile outside = BORDER;
+    Tile *tile = inside(at) ? &game->land[at.y][at.x] : &outside;
+    Plot *plot = inside(at) ? &game->plots[at.y][at.x] : NULL;
+    return game_tool_at(game, fishing, tile, plot, monster_at(game, at), dark_area(game->player),
+                        at.x <= 9 && at.y >= 4 && at.y <= 7 ? FIELD : GRASS);
 }
 
 bool game_repair(Game *game)
@@ -400,7 +426,7 @@ bool game_buy_food(Game *game, int item)
 
 bool game_buy_furniture(Game *game, int item)
 {
-    if (item < 0 || item >= 3 || !game_market_open(game) || game->day != game->furniture_day ||
+    if (item < 0 || item >= 3 || !game_market_open(game) || game_market_day(game) != game->furniture_day - 3 ||
         (game->furniture & (1 << item)) || !pay(game, furniture_price[item])) return false;
     game->furniture |= 1 << item;
     return true;
