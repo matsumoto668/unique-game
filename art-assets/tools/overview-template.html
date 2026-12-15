@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>新月鎮日記｜像素素材總覽</title>
+<style>
+  :root{color-scheme:light;--paper:#f5efdf;--ink:#243b40;--muted:#456260;--line:#d4c7a9;--light:#fcf8ee}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.55 "Microsoft JhengHei",system-ui,sans-serif}
+  main{max-width:1200px;padding:22px clamp(14px,4vw,50px) 65px;margin:auto}
+  h1{font-size:clamp(26px,4vw,48px);margin:12px 0 6px} h2{margin:34px 0 8px} p{margin:6px 0 14px}
+  a{color:#28645b} nav{display:flex;gap:18px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}
+  .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  figure{margin:0;background:var(--light);padding:8px;border:1px solid var(--line)}
+  figcaption{padding:4px 2px}
+  img,canvas{image-rendering:pixelated;max-width:100%;display:block}
+  .feature img{width:100%}.guide img{max-width:690px;width:100%;margin:auto}
+  .controls{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0 12px;align-items:center}
+  select,button{font:inherit;color:inherit;background:var(--light);border:1px solid #9b9a80;border-radius:2px;padding:5px 8px}
+  .canvas-wrap{background:#4b655d;padding:10px;display:grid;place-items:center;min-height:240px}
+  canvas{width:auto;height:auto;outline-offset:3px}.checks{display:flex;flex-wrap:wrap;gap:5px 16px}
+  #status{background:var(--light);border:1px solid var(--line);padding:6px 10px;min-height:40px}
+  #gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:start}
+  #gallery figure{overflow-wrap:anywhere}
+  #gallery img{max-height:148px;min-height:28px;object-fit:contain;margin:0 auto;background:repeating-conic-gradient(#e8dfca 0% 25%,#f7f1e6 0% 50%) 50%/12px 12px}
+  @media(max-width:650px){.pair{grid-template-columns:1fr}}
+</style>
+<main>
+  <header>
+    <h1>新月鎮日記｜像素素材總覽</h1>
+    <p id="summary"></p>
+    <nav>
+      <a href="#featured">場景</a><a href="#town">全鎮導覽</a><a href="#routes">地圖檢查</a>
+      <a href="#assets">素材圖庫</a><a href="README.md">接入說明</a><a href="pack/manifest.json">檔案索引</a>
+    </nav>
+  </header>
+  <section id="featured">
+    <h2>場景預覽</h2>
+    <div class="pair feature" id="features"></div>
+  </section>
+  <section id="town">
+    <h2>全鎮導覽</h2>
+    <figure class="guide"><img src="pack/maps/town_guide.png" alt="新月鎮導覽圖"><figcaption id="legend"></figcaption></figure>
+  </section>
+  <section id="routes">
+    <h2>地圖檢查</h2>
+    <p>選擇地圖後可用方向鍵移動。站在黃色入口，按 E 測試進出。紅色半透明格表示碰撞。</p>
+    <div class="controls">
+      <label>地圖 <select id="map"></select></label>
+      <label>季節 <select id="season"><option value="spring">春</option><option value="summer">夏</option><option value="autumn">秋</option><option value="winter">冬</option></select></label>
+      <label>主角 <select id="gender"><option value="player_f">女性</option><option value="player_m">男性</option></select></label>
+      <label><input type="checkbox" id="collision" checked> 顯示碰撞</label>
+      <label><input type="checkbox" id="gate"> 允許測試受限入口</label>
+    </div>
+    <div id="variants" class="checks"></div>
+    <div class="canvas-wrap"><canvas id="world" tabindex="0" aria-label="格狀地圖碰撞預覽"></canvas></div>
+    <p id="status" aria-live="polite"></p>
+  </section>
+  <section id="assets">
+    <h2>素材圖庫</h2>
+    <div class="controls">
+      <label>種類 <select id="category">
+        <option value="portraits">人物肖像</option><option value="characters">人物與生物動畫</option>
+        <option value="buildings">房屋與設施</option><option value="views">場景合成圖</option>
+        <option value="scenes">圖塊、道具與分鏡</option><option value="maps">地圖圖檔</option>
+      </select></label>
+      <label>搜尋 <input type="search" id="filter" placeholder="小安或 player"></label>
+    </div>
+    <div id="gallery"></div>
+  </section>
+</main>
+<script type="application/json" id="data">__PACK_DATA__</script>
+<script>
+"use strict";
+const {assets, maps, numbers, guide} = JSON.parse(document.getElementById("data").textContent);
+const $ = id => document.getElementById(id);
+const world = $("world");
+const context = world.getContext("2d");
+const art = new Map();
+const active = new Set();
+const directions = {ArrowUp:[0,-1,"north"],ArrowDown:[0,1,"south"],ArrowLeft:[-1,0,"west"],ArrowRight:[1,0,"east"]};
+const water = new Set(["water","river","sea","deep_water"]);
+const shores = [[0,-1,"north"],[1,0,"east"],[0,1,"south"],[-1,0,"west"]];
+const featured = ["view.week1_start","view.week1_rain_night","view.farm.spring","view.harbor.winter"];
+let current, at, facing = "south";
+
+function picture(id) {
+  if (!art.has(id)) {
+    const element = new Image();
+    element.addEventListener("load", render);
+    element.src = "pack/" + assets[id].path;
+    art.set(id, element);
+  }
+  const loaded = art.get(id);
+  return loaded.complete && loaded.naturalWidth ? loaded : null;
+}
+function wantedLayers() {
+  const ground = current.layers.ground.map(row => row.slice());
+  const collision = current.collision.map(row => row.slice());
+  let objects = [...current.layers.floor_detail,...current.layers.objects,...current.layers.overhang];
+  for (const state of active) {
+    const patch = current.variants[state];
+    if (!patch) continue;
+    for (const cell of patch.cells) {
+      const [x,y]=cell.cell;
+      ground[y][x]=cell.ground;
+      collision[y][x]=cell.collision;
+    }
+    objects=objects.filter(item=>!patch.hide.some(remove=>remove.asset===item.asset
+      && remove.layer===item.layer && remove.cell[0]===item.cell[0] && remove.cell[1]===item.cell[1]));
+    objects.push(...patch.add);
+  }
+  return {ground,collision,objects};
+}
+function drawObject(item, frameFace="south") {
+  let id=item.asset;
+  if (id.startsWith("tree.")) id+="."+$("season").value;
+  if (item.state && item.state!=="day") id+="."+item.state;
+  const record=assets[id], bitmap=picture(id);
+  if (!bitmap) return;
+  const scale=item.scale||1;
+  const [x,y]=item.cell;
+  const [ax,ay]=record.anchor;
+  const px=x*32+16-Math.round(ax*scale), py=y*32+29-Math.round(ay*scale);
+  if (record.frames) {
+    const [sx,sy,w,h]=record.frames.idle[frameFace][0];
+    context.drawImage(bitmap,sx,sy,w,h,px,py,w*scale,h*scale);
+  } else context.drawImage(bitmap,px,py,Math.round(bitmap.width*scale),Math.round(bitmap.height*scale));
+}
+function render() {
+  if (!current) return;
+  const {ground,collision,objects}=wantedLayers();
+  const [width,height]=current.size;
+  context.fillStyle="#a8aa83";
+  context.fillRect(0,0,world.width,world.height);
+  context.imageSmoothingEnabled=false;
+  for (let y=0;y<height;y++) for (let x=0;x<width;x++) {
+    const base=ground[y][x], choice=(13*x+7*y+x*y)%3;
+    const tile=picture(`tile.${base}.${$("season").value}.${choice}`);
+    if (tile) context.drawImage(tile,x*32,y*32);
+    if (!water.has(base)) continue;
+    for (const [dx,dy,side] of shores) {
+      const neighbor=ground[y+dy]?.[x+dx];
+      if (!neighbor || water.has(neighbor) || ["wood","border"].includes(neighbor)) continue;
+      const bank=picture("bank."+side);
+      if (bank) context.drawImage(bank,x*32,y*32);
+    }
+  }
+  const foreground = {asset:"actor."+$("gender").value,cell:at,layer:"objects",player:true};
+  if (current.id!=="week1") objects.push(foreground);
+  const layers={floor_detail:0,objects:1,overhang:2};
+  objects.sort((a,b)=>(layers[a.layer]===0?0:1)-(layers[b.layer]===0?0:1)
+    || a.cell[1]-b.cell[1] || layers[a.layer]-layers[b.layer]);
+  for (const item of objects) drawObject(item,item.player?facing:"south");
+  if (current.id==="week1") drawObject(foreground,facing);
+  if ($("collision").checked) {
+    context.fillStyle="#d9605454";
+    for (let y=0;y<height;y++) for (let x=0;x<width;x++) if (collision[y][x])
+      context.fillRect(x*32,y*32,32,32);
+  }
+  for (const entry of current.exits) {
+    context.strokeStyle="#ffe49a";
+    context.lineWidth=2;
+    context.strokeRect(entry.cell[0]*32+4,entry.cell[1]*32+4,24,24);
+  }
+  world.dataset.map=current.id;
+  world.dataset.position=at.join(",");
+}
+function status(extra="") {
+  const point=current.interactions.find(item=>item.approach.some(([x,y])=>x===at[0] && y===at[1]));
+  $("status").textContent=`${current.name}／[${at.join(", ")}]${point?"／"+point.id:""}${extra?"／"+extra:""}`;
+}
+function choose(id, start=null) {
+  current=maps[id];
+  $("map").value=id;
+  world.width=current.size[0]*32;
+  world.height=current.size[1]*32;
+  at=start ? [...start] : id==="week1" ? [15,9] : [...current.exits[0].cell];
+  const checks=$("variants");
+  checks.replaceChildren();
+  for (const [name,patch] of Object.entries(current.variants)) {
+    const label=document.createElement("label"), input=document.createElement("input");
+    input.type="checkbox";
+    input.dataset.variant=name;
+    input.checked=active.has(name);
+    input.addEventListener("change",()=>{
+      if (input.checked) active.add(name); else active.delete(name);
+      const {collision}=wantedLayers();
+      if (collision[at[1]][at[0]]) at=current.id==="week1"?[15,9]:[...current.exits[0].cell];
+      render();
+      status(patch.description);
+    });
+    label.append(input, document.createTextNode(" "+name));
+    label.title=patch.description;
+    checks.append(label);
+  }
+  render();
+  status();
+}
+function move(dx,dy,direction) {
+  facing=direction;
+  const [x,y]=[at[0]+dx,at[1]+dy];
+  if (wantedLayers().collision[y]?.[x]===0) {
+    at=[x,y];
+    status();
+  } else status("碰撞");
+  render();
+}
+function enter() {
+  const portal=current.exits.find(item=>item.cell[0]===at[0] && item.cell[1]===at[1]);
+  if (!portal) { status(current.id==="week1"?"第一週由遊戲開啟原有互動選單":"站在黃色入口再按 E"); return; }
+  if (portal.requires&&!active.has(portal.requires)&&!$("gate").checked) {
+    status("入口條件 "+portal.requires);
+    return;
+  }
+  facing=portal.facing;
+  choose(portal.to,portal.spawn);
+}
+function galleryFigure(id, large=false) {
+  const entry=assets[id], figure=document.createElement("figure"), image=document.createElement("img");
+  const caption=document.createElement("figcaption"), link=document.createElement("a");
+  image.alt=entry.name;
+  image.loading="lazy";
+  if (entry.frames && !large) {
+    const [x,y,w,h]=entry.frames.idle.south[0], crop=document.createElement("canvas");
+    crop.width=w; crop.height=h; crop.style.width=(w*2)+"px";
+    const sprite=new Image();
+    sprite.addEventListener("load",()=>crop.getContext("2d").drawImage(sprite,x,y,w,h,0,0,w,h));
+    sprite.src="pack/"+entry.path;
+    link.append(crop);
+  } else { image.src="pack/"+entry.path; link.append(image); }
+  link.href="pack/"+entry.path;
+  caption.textContent=large?entry.name:entry.name+" · "+id;
+  figure.append(link,caption);
+  return figure;
+}
+function showGallery() {
+  const group=$("category").value, term=$("filter").value.trim().toLowerCase();
+  $("gallery").replaceChildren();
+  for (const [id,value] of Object.entries(assets)) {
+    if (value.alias_of || !`${value.name} ${id}`.toLowerCase().includes(term)) continue;
+    const selected=group==="portraits" ? id.startsWith("portrait.") : group==="views" ? id.startsWith("view.")
+      : group==="characters" ? value.family===group&&!id.startsWith("portrait.") : value.family===group;
+    if (selected) $("gallery").append(galleryFigure(id));
+  }
+}
+for (const id of featured) $("features").append(galleryFigure(id,true));
+for (const map of Object.values(maps)) $("map").add(new Option(map.name,map.id));
+$("legend").textContent=guide.markers.map(item=>`${item.number} ${item.label}`).join("　");
+$("summary").textContent=`${numbers.characters} 張人物圖、${numbers.buildings} 張房屋圖、${numbers.scenes} 張場景與圖塊、${numbers.maps} 張地圖圖檔。`;
+$("map").addEventListener("change",()=>choose($("map").value));
+for (const id of ["season","gender","collision"]) $(id).addEventListener("change",render);
+$("category").addEventListener("change",showGallery);
+$("filter").addEventListener("input",showGallery);
+world.addEventListener("keydown",event=>{
+  const vector=directions[event.key];
+  if (vector) {event.preventDefault();move(...vector);}
+  if (event.key.toLowerCase()==="e") {event.preventDefault();enter();}
+});
+choose("week1");
+showGallery();
+</script>
+</html>

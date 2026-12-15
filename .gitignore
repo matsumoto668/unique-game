@@ -4,3 +4,7 @@
 *.obj
 *.o
 .zig-cache/
+__pycache__/
+*.py[cod]
+/art-assets/new-moon-diary-assets.zip
+/play.tmp
